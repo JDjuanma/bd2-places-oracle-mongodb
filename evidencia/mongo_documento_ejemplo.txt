@@ -1,0 +1,32 @@
+[
+  'vehiculos',
+  'mediciones'
+]
+{
+  _id: 'BUS-001',
+  tipo: 'Autobús',
+  operador: 'CUTCSA',
+  modelo: 'Yutong E12',
+  capacidadPasajeros: 80,
+  pisoBajo: true,
+  asignaciones: [
+    {
+      linea: {
+        codigo: 'P1',
+        nombre: 'Línea P1 - Ciudad Vieja / Terminal Puerto'
+      },
+      inicio: ISODate('2026-11-19T08:00:00.000Z'),
+      fin: ISODate('2026-11-19T09:00:00.000Z')
+    },
+    {
+      linea: { codigo: '42', nombre: 'Línea 42 - Centro / Aeropuerto' },
+      inicio: ISODate('2026-11-19T09:00:00.000Z'),
+      fin: null
+    }
+  ],
+  lineaActual: '42',
+  ultima: {
+    fecha: ISODate('2026-11-19T10:05:00.000Z'),
+    posicion: { type: 'Point', coordinates: [ -56.164, -34.905 ] }
+  }
+}

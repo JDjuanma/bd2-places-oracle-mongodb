@@ -1,0 +1,999 @@
+
+================================================================
+PARTE 1 - RESTRICCIONES ESTRUCTURALES (ejemplos)
+================================================================
+[E1] Puntaje fuera de rango -> espera ORA-02290 ck_resena_puntaje
+INSERT INTO resena (autor, lugar_id, puntaje, texto, publicada, idioma) VALUES (4, 10, 6, 'Excelente', SYSDATE, 'es')
+*
+ERROR at line 1:
+ORA-02290: check constraint (BD2_OBLIG.CK_RESENA_PUNTAJE) violated
+
+
+[E2] Segunda resena de la misma cuenta al mismo lugar -> espera ORA-00001 pk_resena
+INSERT INTO resena (autor, lugar_id, puntaje, texto, publicada, idioma) VALUES (1, 11, 4, 'Otra', SYSDATE, 'es')
+*
+ERROR at line 1:
+ORA-00001: unique constraint (BD2_OBLIG.PK_RESENA) violated
+
+
+[E3] Categoria principal inexistente -> espera ORA-02291 fk_lugar_categoria
+INSERT INTO lugar (id, nombre, calle, numero, ciudad, pais, latitud, longitud, estado, categoria_id)
+*
+ERROR at line 1:
+ORA-02291: integrity constraint (BD2_OBLIG.FK_LUGAR_CATEGORIA) violated - parent key not found
+
+
+[E4] Me gusta a la propia resena -> espera ORA-02290 ck_gusto_no_propia
+INSERT INTO gusto (cuenta_id, autor, lugar_id, fecha) VALUES (1, 1, 11, SYSDATE)
+*
+ERROR at line 1:
+ORA-02290: check constraint (BD2_OBLIG.CK_GUSTO_NO_PROPIA) violated
+
+
+[E5] Cierre anterior a la apertura -> espera ORA-02290 ck_horario_rango
+INSERT INTO horario (lugar_id, dia, apertura, cierre) VALUES (11, 3, 1800, 1700)
+*
+ERROR at line 1:
+ORA-02290: check constraint (BD2_OBLIG.CK_HORARIO_RANGO) violated
+
+
+[E6] Lugar contenido en si mismo -> espera ORA-02290 ck_lugar_no_contiene_a_si
+UPDATE lugar SET contenedor_id = 12 WHERE id = 12
+*
+ERROR at line 1:
+ORA-02290: check constraint (BD2_OBLIG.CK_LUGAR_NO_CONTIENE_A_SI) violated
+
+
+[E7] RUT con 11 digitos -> espera ORA-02290 ck_propietaria_rut
+INSERT INTO propietaria (cuenta_id, razon_social, rut, verificada, metodo) VALUES (5, 'Luis SA', 21000000001, SYSDATE - 1, 'Video')
+*
+ERROR at line 1:
+ORA-02290: check constraint (BD2_OBLIG.CK_PROPIETARIA_RUT) violated
+
+
+[E8] Metodo de verificacion invalido -> espera ORA-02290 ck_propietaria_metodo
+INSERT INTO propietaria (cuenta_id, razon_social, rut, verificada, metodo) VALUES (5, 'Luis SA', 210000000099, SYSDATE - 1, 'Correo')
+*
+ERROR at line 1:
+ORA-02290: check constraint (BD2_OBLIG.CK_PROPIETARIA_METODO) violated
+
+
+
+================================================================
+PARTE 1 - RESTRICCIONES NO ESTRUCTURALES (triggers)
+================================================================
+[T01] Alta de cuenta futura -> espera ORA-20001
+INSERT INTO cuenta (id, correo, nombre, pais, idioma, alta, estado) VALUES (40, 'x@example.org', 'X', 'Uruguay', 'es', SYSDATE + 1, 'Activa')
+            *
+ERROR at line 1:
+ORA-20001: La fecha de alta de la cuenta 40 no puede ser futura
+ORA-06512: at "BD2_OBLIG.TRG_CUENTA_FECHA", line 3
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_CUENTA_FECHA'
+
+
+[T02] Ingreso de guia futuro -> espera ORA-20002
+INSERT INTO guia (cuenta_id, ingreso, nivel) VALUES (4, SYSDATE + 1, 1)
+            *
+ERROR at line 1:
+ORA-20002: La fecha de ingreso al programa de guías no puede ser futura
+ORA-06512: at "BD2_OBLIG.TRG_GUIA_FECHA", line 3
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_GUIA_FECHA'
+
+
+[T03] Verificacion de propietaria futura -> espera ORA-20003
+INSERT INTO propietaria (cuenta_id, razon_social, rut, verificada, metodo) VALUES (5, 'Luis SA', 210000000099, SYSDATE + 1, 'Video')
+            *
+ERROR at line 1:
+ORA-20003: La fecha de verificación de la titularidad no puede ser futura
+ORA-06512: at "BD2_OBLIG.TRG_PROPIETARIA_FECHA", line 3
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_PROPIETARIA_FECHA'
+
+
+[T04] Ciclo de contencion 10 -> 15 -> 11 -> 10 (trigger de sentencia) -> espera ORA-20004
+UPDATE lugar SET contenedor_id = 15 WHERE id = 10
+       *
+ERROR at line 1:
+ORA-20004: El lugar 10 quedaría contenido en sí mismo (ciclo de contención)
+ORA-06512: at "BD2_OBLIG.TRG_LUGAR_CICLO", line 19
+ORA-06512: at "BD2_OBLIG.TRG_LUGAR_CICLO", line 19
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_LUGAR_CICLO'
+
+
+[T05] Principal igual a una secundaria (cambio en lugar) -> espera ORA-20005
+UPDATE lugar SET categoria_id = 1 WHERE id = 11
+       *
+ERROR at line 1:
+ORA-20005: La categoría 1 ya es secundaria del lugar 11
+ORA-06512: at "BD2_OBLIG.TRG_LUGAR_PRINCIPAL", line 10
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_LUGAR_PRINCIPAL'
+
+
+[T06] Secundaria igual a la principal (alta en secundaria) -> espera ORA-20006
+INSERT INTO secundaria (lugar_id, categoria_id) VALUES (11, 3)
+            *
+ERROR at line 1:
+ORA-20006: La categoría 3 es la principal del lugar 11
+ORA-06512: at "BD2_OBLIG.TRG_SECUNDARIA_PRINCIPAL", line 10
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_SECUNDARIA_PRINCIPAL'
+
+
+[T07] Horario de un lugar cerrado temporalmente -> espera ORA-20007
+INSERT INTO horario (lugar_id, dia, apertura, cierre) VALUES (16, 1, 900, 1200)
+            *
+ERROR at line 1:
+ORA-20007: El lugar 16 no está operativo: no puede publicar horarios
+ORA-06512: at "BD2_OBLIG.TRG_HORARIO_OPERATIVO", line 10
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_HORARIO_OPERATIVO'
+
+
+[T08] Turno 11:00-13:00 superpuesto con 08:00-12:00 (trigger de sentencia) -> espera ORA-20008
+INSERT INTO horario (lugar_id, dia, apertura, cierre) VALUES (11, 1, 1100, 1300)
+            *
+ERROR at line 1:
+ORA-20008: Hay turnos superpuestos para un mismo lugar y día
+ORA-06512: at "BD2_OBLIG.TRG_HORARIO_SOLAPAMIENTO", line 12
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_HORARIO_SOLAPAMIENTO'
+
+
+[T08-OK] Turno 12:00-14:00 contiguo (no se superpone) -> se acepta y luego se borra
+
+1 row created.
+
+
+1 row deleted.
+
+[T09] Administradora suspendida -> espera ORA-20009
+INSERT INTO administracion (lugar_id, propietaria_id, desde) VALUES (12, 7, SYSDATE - 1)
+            *
+ERROR at line 1:
+ORA-20009: La cuenta 7 está suspendida: no puede administrar lugares
+ORA-06512: at "BD2_OBLIG.TRG_ADMINISTRACION_REGLAS", line 9
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_ADMINISTRACION_REGLAS'
+
+
+[T10] Administracion anterior a la verificacion -> espera ORA-20010
+INSERT INTO administracion (lugar_id, propietaria_id, desde) VALUES (12, 3, SYSDATE - 200)
+            *
+ERROR at line 1:
+ORA-20010: La administración no puede comenzar antes de la verificación de la propietaria
+ORA-06512: at "BD2_OBLIG.TRG_ADMINISTRACION_REGLAS", line 17
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_ADMINISTRACION_REGLAS'
+
+
+[T11] Administracion con inicio futuro -> espera ORA-20011
+INSERT INTO administracion (lugar_id, propietaria_id, desde) VALUES (12, 3, SYSDATE + 1)
+            *
+ERROR at line 1:
+ORA-20011: La fecha de inicio de la administración no puede ser futura
+ORA-06512: at "BD2_OBLIG.TRG_ADMINISTRACION_REGLAS", line 21
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_ADMINISTRACION_REGLAS'
+
+
+[T12] Foto subida por cuenta suspendida -> espera ORA-20012
+INSERT INTO foto (lugar_id, numero, autor, toma, subida) VALUES (12, 2, 7, SYSDATE - 1, SYSDATE)
+            *
+ERROR at line 1:
+ORA-20012: La cuenta 7 está suspendida: no puede subir fotografías
+ORA-06512: at "BD2_OBLIG.TRG_FOTO_REGLAS", line 9
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_FOTO_REGLAS'
+
+
+[T13] Foto con fecha de subida futura -> espera ORA-20013
+INSERT INTO foto (lugar_id, numero, autor, toma, subida) VALUES (12, 2, 1, SYSDATE, SYSDATE + 1)
+            *
+ERROR at line 1:
+ORA-20013: La fecha de subida de la fotografía no puede ser futura
+ORA-06512: at "BD2_OBLIG.TRG_FOTO_REGLAS", line 13
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_FOTO_REGLAS'
+
+
+[T14] Resena de cuenta suspendida -> espera ORA-20014
+INSERT INTO resena (autor, lugar_id, puntaje, texto, publicada, idioma) VALUES (7, 12, 3, 'Texto', SYSDATE, 'es')
+            *
+ERROR at line 1:
+ORA-20014: La cuenta 7 está suspendida: no puede publicar reseñas
+ORA-06512: at "BD2_OBLIG.TRG_RESENA_REGLAS", line 9
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_RESENA_REGLAS'
+
+
+[T15] Resena de lugar cerrado definitivamente -> espera ORA-20015
+INSERT INTO resena (autor, lugar_id, puntaje, texto, publicada, idioma) VALUES (4, 14, 3, 'Texto', SYSDATE, 'es')
+            *
+ERROR at line 1:
+ORA-20015: El lugar 14 está cerrado definitivamente: no admite reseñas
+ORA-06512: at "BD2_OBLIG.TRG_RESENA_REGLAS", line 17
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_RESENA_REGLAS'
+
+
+[T16] Resena con fecha futura -> espera ORA-20016
+INSERT INTO resena (autor, lugar_id, puntaje, texto, publicada, idioma) VALUES (4, 12, 3, 'Texto', SYSDATE + 1, 'es')
+            *
+ERROR at line 1:
+ORA-20016: La fecha de publicación de la reseña no puede ser futura
+ORA-06512: at "BD2_OBLIG.TRG_RESENA_REGLAS", line 21
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_RESENA_REGLAS'
+
+
+[T17] Sexta resena del dia por INSERT directo (trigger de sentencia) -> 5 aceptadas, la 6.a espera ORA-20017
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+INSERT INTO resena (autor, lugar_id, puntaje, texto, publicada, idioma) VALUES (4, 16, 4, 'Seis', SYSDATE, 'es')
+            *
+ERROR at line 1:
+ORA-20017: Una cuenta no puede publicar más de cinco reseñas en un mismo día
+ORA-06512: at "BD2_OBLIG.TRG_RESENA_LIMITE_DIARIO", line 11
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_RESENA_LIMITE_DIARIO'
+
+
+[T17] Se deshacen las cinco resenas de prueba (ROLLBACK al estado de 04_datos_prueba)
+
+Rollback complete.
+
+[T18] Me gusta de cuenta suspendida -> espera ORA-20018
+INSERT INTO gusto (cuenta_id, autor, lugar_id, fecha) VALUES (7, 1, 12, SYSDATE)
+            *
+ERROR at line 1:
+ORA-20018: La cuenta 7 está suspendida: no puede dar me gusta
+ORA-06512: at "BD2_OBLIG.TRG_GUSTO_REGLAS", line 9
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_GUSTO_REGLAS'
+
+
+[T19] Me gusta anterior a la resena -> espera ORA-20019
+INSERT INTO gusto (cuenta_id, autor, lugar_id, fecha) VALUES (5, 1, 12, SYSDATE - 10)
+            *
+ERROR at line 1:
+ORA-20019: El me gusta no puede ser anterior a la publicación de la reseña
+ORA-06512: at "BD2_OBLIG.TRG_GUSTO_REGLAS", line 18
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_GUSTO_REGLAS'
+
+
+[T20] Me gusta con fecha futura -> espera ORA-20020
+INSERT INTO gusto (cuenta_id, autor, lugar_id, fecha) VALUES (5, 1, 12, SYSDATE + 1)
+            *
+ERROR at line 1:
+ORA-20020: La fecha del me gusta no puede ser futura
+ORA-06512: at "BD2_OBLIG.TRG_GUSTO_REGLAS", line 22
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_GUSTO_REGLAS'
+
+
+[T21] Respuesta de propietaria suspendida -> espera ORA-20021
+INSERT INTO respuesta (id, autor, lugar_id, propietaria_id, texto, fecha) VALUES (seq_respuesta.NEXTVAL, 5, 10, 7, 'Hola', SYSDATE)
+                                                                                  *
+ERROR at line 1:
+ORA-20021: La cuenta 7 está suspendida: no puede responder
+ORA-06512: at "BD2_OBLIG.TRG_RESPUESTA_REGLAS", line 9
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_RESPUESTA_REGLAS'
+
+
+[T22] Respuesta de quien no administra el lugar -> espera ORA-20022
+INSERT INTO respuesta (id, autor, lugar_id, propietaria_id, texto, fecha) VALUES (seq_respuesta.NEXTVAL, 1, 12, 3, 'Hola', SYSDATE)
+                                                                                  *
+ERROR at line 1:
+ORA-20022: Solo la propietaria que administra el lugar 12 puede responder sus reseñas
+ORA-06512: at "BD2_OBLIG.TRG_RESPUESTA_REGLAS", line 17
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_RESPUESTA_REGLAS'
+
+
+[T23] Respuesta anterior a la resena -> espera ORA-20023
+INSERT INTO respuesta (id, autor, lugar_id, propietaria_id, texto, fecha) VALUES (seq_respuesta.NEXTVAL, 5, 10, 2, 'Hola', SYSDATE - 10)
+                                                                                  *
+ERROR at line 1:
+ORA-20023: La respuesta debe ser posterior a la publicación de la reseña
+ORA-06512: at "BD2_OBLIG.TRG_RESPUESTA_REGLAS", line 26
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_RESPUESTA_REGLAS'
+
+
+[T24] Respuesta con fecha futura -> espera ORA-20024
+INSERT INTO respuesta (id, autor, lugar_id, propietaria_id, texto, fecha) VALUES (seq_respuesta.NEXTVAL, 5, 10, 2, 'Hola', SYSDATE + 1)
+                                                                                  *
+ERROR at line 1:
+ORA-20024: La fecha de la respuesta no puede ser futura
+ORA-06512: at "BD2_OBLIG.TRG_RESPUESTA_REGLAS", line 30
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_RESPUESTA_REGLAS'
+
+
+[V1] Vista horario_publicado: solo horarios de lugares operativos
+
+  LUGAR_ID NOMBRE                        DIA   APERTURA     CIERRE
+---------- ---------------------- ---------- ---------- ----------
+        10 Galería Centro                  1        900       2100
+        11 Café Sur                        1        800       1200
+        11 Café Sur                        1       1500       2000
+        11 Café Sur                        2        800       1800
+
+4 rows selected.
+
+
+================================================================
+PARTE 2 - SERVICIOS
+================================================================
+===== 2.1 sp_crear_lugar =====
+[2.1-OK] Lugar con contenedor, propietaria, telefono y sitio
+Lugar creado: 100 - Heladería Plaza
+Id devuelto: 100
+
+PL/SQL procedure successfully completed.
+
+[2.1-OK] Lugar solo con los datos obligatorios
+Lugar creado: 101 - Plaza Independencia
+
+PL/SQL procedure successfully completed.
+
+
+        ID NOMBRE                 CONTENEDOR_ID PROPIETARIA_ID DESDE
+---------- ---------------------- ------------- -------------- ----------
+       100 Heladería Plaza                   10              8 21/11/2026
+       101 Plaza Independencia
+
+2 rows selected.
+
+[2.1-E] Nombre nulo -> espera ORA-20101
+DECLARE v_id lugar.id%TYPE; BEGIN
+*
+ERROR at line 1:
+ORA-20101: Faltan datos obligatorios del lugar (nombre, dirección, coordenadas, estado o categoría)
+ORA-06512: at "BD2_OBLIG.SP_CREAR_LUGAR", line 20
+ORA-06512: at line 2
+
+
+[2.1-E] Estado invalido -> espera ORA-20102
+DECLARE v_id lugar.id%TYPE; BEGIN
+*
+ERROR at line 1:
+ORA-20102: Estado de lugar inválido: Abierto
+ORA-06512: at "BD2_OBLIG.SP_CREAR_LUGAR", line 24
+ORA-06512: at line 2
+
+
+[2.1-E] Latitud 95 -> espera ORA-20103
+DECLARE v_id lugar.id%TYPE; BEGIN
+*
+ERROR at line 1:
+ORA-20103: Coordenadas fuera de rango
+ORA-06512: at "BD2_OBLIG.SP_CREAR_LUGAR", line 28
+ORA-06512: at line 2
+
+
+[2.1-E] Categoria inexistente -> espera ORA-20104
+DECLARE v_id lugar.id%TYPE; BEGIN
+*
+ERROR at line 1:
+ORA-20104: La categoría 99 no existe
+ORA-06512: at "BD2_OBLIG.SP_CREAR_LUGAR", line 33
+ORA-06512: at line 2
+
+
+[2.1-E] Contenedor inexistente -> espera ORA-20105
+DECLARE v_id lugar.id%TYPE; BEGIN
+*
+ERROR at line 1:
+ORA-20105: El lugar contenedor 999 no existe
+ORA-06512: at "BD2_OBLIG.SP_CREAR_LUGAR", line 39
+ORA-06512: at line 2
+
+
+[2.1-E] La cuenta 4 no es propietaria -> espera ORA-20106
+DECLARE v_id lugar.id%TYPE; BEGIN
+*
+ERROR at line 1:
+ORA-20106: La cuenta 4 no es una propietaria verificada
+ORA-06512: at "BD2_OBLIG.SP_CREAR_LUGAR", line 46
+ORA-06512: at line 2
+
+
+[2.1-E] Propietaria suspendida (7) -> espera ORA-20107
+DECLARE v_id lugar.id%TYPE; BEGIN
+*
+ERROR at line 1:
+ORA-20107: La cuenta propietaria 7 está suspendida
+ORA-06512: at "BD2_OBLIG.SP_CREAR_LUGAR", line 51
+ORA-06512: at line 2
+
+
+===== 2.2 sp_transferir_titularidad =====
+[2.2-OK] Cafe Sur (11) pasa de Bruno (2) a Ines (3)
+Lugar 11 transferido de la cuenta 2 a la cuenta 3
+
+PL/SQL procedure successfully completed.
+
+
+  LUGAR_ID PROPIETARIA_ID DESDE
+---------- -------------- ----------
+        11              3 21/11/2026
+
+1 row selected.
+
+[2.2-OK] La respuesta ya publicada conserva a Bruno (2) como autor
+
+        ID      AUTOR   LUGAR_ID PROPIETARIA_ID TEXTO
+---------- ---------- ---------- -------------- -------------------------
+         1          1         11              2 Gracias por visitarnos
+
+1 row selected.
+
+[2.2-E] Parametro nulo -> espera ORA-20201
+BEGIN sp_transferir_titularidad(NULL, 2, 3); END;
+
+*
+ERROR at line 1:
+ORA-20201: Debe indicar el lugar, la cuenta que transfiere y la que recibe
+ORA-06512: at "BD2_OBLIG.SP_TRANSFERIR_TITULARIDAD", line 8
+ORA-06512: at line 1
+
+
+[2.2-E] Lugar inexistente -> espera ORA-20202
+BEGIN sp_transferir_titularidad(999, 2, 3); END;
+
+*
+ERROR at line 1:
+ORA-20202: El lugar 999 no existe
+ORA-06512: at "BD2_OBLIG.SP_TRANSFERIR_TITULARIDAD", line 13
+ORA-06512: at line 1
+
+
+[2.2-E] Bruno ya no administra el lugar 11 -> espera ORA-20203
+BEGIN sp_transferir_titularidad(11, 2, 3); END;
+
+*
+ERROR at line 1:
+ORA-20203: La cuenta 2 no administra el lugar 11
+ORA-06512: at "BD2_OBLIG.SP_TRANSFERIR_TITULARIDAD", line 18
+ORA-06512: at line 1
+
+
+[2.2-E] Origen y destino iguales -> espera ORA-20204
+BEGIN sp_transferir_titularidad(13, 3, 3); END;
+
+*
+ERROR at line 1:
+ORA-20204: La cuenta que recibe debe ser distinta de la que transfiere
+ORA-06512: at "BD2_OBLIG.SP_TRANSFERIR_TITULARIDAD", line 22
+ORA-06512: at line 1
+
+
+[2.2-E] Destino no es propietaria (4) -> espera ORA-20205
+BEGIN sp_transferir_titularidad(13, 3, 4); END;
+
+*
+ERROR at line 1:
+ORA-20205: La cuenta 4 no es una propietaria verificada
+ORA-06512: at "BD2_OBLIG.SP_TRANSFERIR_TITULARIDAD", line 27
+ORA-06512: at line 1
+
+
+[2.2-E] Destino suspendido (7) -> espera ORA-20207
+BEGIN sp_transferir_titularidad(13, 3, 7); END;
+
+*
+ERROR at line 1:
+ORA-20207: La cuenta que recibe (7) está suspendida
+ORA-06512: at "BD2_OBLIG.SP_TRANSFERIR_TITULARIDAD", line 37
+ORA-06512: at line 1
+
+
+===== 2.3 sp_subir_foto =====
+[2.3-OK] Segunda foto del lugar 11, segunda del 12 y primera del 100 (numeracion por lugar)
+Ana (guia) sube dos fotos: sus puntos pasan de 7 a 9
+Foto 2 subida al lugar 11
+Foto 2 subida al lugar 12
+Foto 1 subida al lugar 100
+
+PL/SQL procedure successfully completed.
+
+
+PUNTOS_ANA
+----------
+         9
+
+1 row selected.
+
+
+  LUGAR_ID     NUMERO      AUTOR DESCRIPCION
+---------- ---------- ---------- --------------------
+        11          1          1 Entrada
+        11          2          1 Barra
+        12          1          2
+        12          2          1
+       100          1          4 Vidriera
+
+5 rows selected.
+
+[2.3-E] Fecha de toma nula -> espera ORA-20301
+DECLARE v_num foto.numero%TYPE; BEGIN sp_subir_foto(11, 1, NULL, NULL, v_num); END;
+*
+ERROR at line 1:
+ORA-20301: Debe indicar el lugar, la cuenta y la fecha en que se tomó la foto
+ORA-06512: at "BD2_OBLIG.SP_SUBIR_FOTO", line 11
+ORA-06512: at line 1
+
+
+[2.3-E] Cuenta inexistente -> espera ORA-20302
+DECLARE v_num foto.numero%TYPE; BEGIN sp_subir_foto(11, 999, SYSDATE, NULL, v_num); END;
+*
+ERROR at line 1:
+ORA-20302: La cuenta 999 no existe
+ORA-06512: at "BD2_OBLIG.SP_SUBIR_FOTO", line 16
+ORA-06512: at line 1
+
+
+[2.3-E] Cuenta suspendida (7) -> espera ORA-20303
+DECLARE v_num foto.numero%TYPE; BEGIN sp_subir_foto(11, 7, SYSDATE, NULL, v_num); END;
+*
+ERROR at line 1:
+ORA-20303: La cuenta 7 está suspendida: no puede subir fotografías
+ORA-06512: at "BD2_OBLIG.SP_SUBIR_FOTO", line 21
+ORA-06512: at line 1
+
+
+[2.3-E] Lugar inexistente -> espera ORA-20304
+DECLARE v_num foto.numero%TYPE; BEGIN sp_subir_foto(999, 1, SYSDATE, NULL, v_num); END;
+*
+ERROR at line 1:
+ORA-20304: El lugar 999 no existe
+ORA-06512: at "BD2_OBLIG.SP_SUBIR_FOTO", line 32
+ORA-06512: at line 1
+
+
+[2.3-E] Fecha de toma futura -> espera ORA-20305
+DECLARE v_num foto.numero%TYPE; BEGIN sp_subir_foto(11, 1, SYSDATE + 1, NULL, v_num); END;
+*
+ERROR at line 1:
+ORA-20305: La fecha en que se tomó la foto no puede ser futura
+ORA-06512: at "BD2_OBLIG.SP_SUBIR_FOTO", line 25
+ORA-06512: at line 1
+
+
+===== 2.5 sp_publicar_resena =====
+[2.5-OK] Resena nueva de Luz (4) sobre Cafe Sur (11): media (5+1+4)/3
+Reseña de la cuenta 4 sobre el lugar 11 publicada
+Puntuación media del lugar 11: 3.33
+Media devuelta (OUT): 3.33
+
+PL/SQL procedure successfully completed.
+
+[2.5-OK] Ana (1) reemplaza su resena de 11: pierde 3 me gusta (9 -> 6 puntos) y la respuesta; media (2+1+4)/3
+
+PUNTOS_ANA_ANTES
+----------------
+               9
+
+1 row selected.
+
+Reseña de la cuenta 1 sobre el lugar 11 reemplazada
+Puntuación media del lugar 11: 2.33
+Media devuelta (OUT): 2.33
+
+PL/SQL procedure successfully completed.
+
+
+GUSTOS_RESENA RESPUESTAS PUNTOS_ANA_DESPUES
+------------- ---------- ------------------
+            0          0                  6
+
+1 row selected.
+
+[2.5-E] Texto nulo -> espera ORA-20501
+DECLARE v_media lugar.puntuacion%TYPE; BEGIN sp_publicar_resena(4, 12, 3, NULL, 'es', v_media); END;
+*
+ERROR at line 1:
+ORA-20501: Debe indicar cuenta, lugar, puntaje, texto e idioma de la reseña
+ORA-06512: at "BD2_OBLIG.SP_PUBLICAR_RESENA", line 13
+ORA-06512: at line 1
+
+
+[2.5-E] Cuenta inexistente -> espera ORA-20502
+DECLARE v_media lugar.puntuacion%TYPE; BEGIN sp_publicar_resena(999, 12, 3, 'Texto', 'es', v_media); END;
+*
+ERROR at line 1:
+ORA-20502: La cuenta 999 no existe
+ORA-06512: at "BD2_OBLIG.SP_PUBLICAR_RESENA", line 18
+ORA-06512: at line 1
+
+
+[2.5-E] Cuenta suspendida (7) -> espera ORA-20503
+DECLARE v_media lugar.puntuacion%TYPE; BEGIN sp_publicar_resena(7, 12, 3, 'Texto', 'es', v_media); END;
+*
+ERROR at line 1:
+ORA-20503: La cuenta 7 está suspendida: no puede publicar reseñas
+ORA-06512: at "BD2_OBLIG.SP_PUBLICAR_RESENA", line 23
+ORA-06512: at line 1
+
+
+[2.5-E] Lugar inexistente -> espera ORA-20504
+DECLARE v_media lugar.puntuacion%TYPE; BEGIN sp_publicar_resena(4, 999, 3, 'Texto', 'es', v_media); END;
+*
+ERROR at line 1:
+ORA-20504: El lugar 999 no existe
+ORA-06512: at "BD2_OBLIG.SP_PUBLICAR_RESENA", line 28
+ORA-06512: at line 1
+
+
+[2.5-E] Lugar cerrado definitivamente (14) -> espera ORA-20505
+DECLARE v_media lugar.puntuacion%TYPE; BEGIN sp_publicar_resena(4, 14, 3, 'Texto', 'es', v_media); END;
+*
+ERROR at line 1:
+ORA-20505: El lugar 14 está cerrado definitivamente: no admite reseñas
+ORA-06512: at "BD2_OBLIG.SP_PUBLICAR_RESENA", line 33
+ORA-06512: at line 1
+
+
+[2.5-E] Puntaje 6 -> espera ORA-20506
+DECLARE v_media lugar.puntuacion%TYPE; BEGIN sp_publicar_resena(4, 12, 6, 'Texto', 'es', v_media); END;
+*
+ERROR at line 1:
+ORA-20506: El puntaje debe ser un entero entre 1 y 5
+ORA-06512: at "BD2_OBLIG.SP_PUBLICAR_RESENA", line 37
+ORA-06512: at line 1
+
+
+[2.5-OK] Luz completa cinco resenas hoy (11 ya publicada + 10, 12, 13, 15)
+Reseña de la cuenta 4 sobre el lugar 10 publicada
+Puntuación media del lugar 10: 4.5
+Reseña de la cuenta 4 sobre el lugar 12 publicada
+Puntuación media del lugar 12: 3
+Reseña de la cuenta 4 sobre el lugar 13 publicada
+Puntuación media del lugar 13: 3.85
+Reseña de la cuenta 4 sobre el lugar 15 publicada
+Puntuación media del lugar 15: 4
+
+PL/SQL procedure successfully completed.
+
+[2.5-E] Sexta resena del dia de Luz -> espera ORA-20507
+DECLARE v_media lugar.puntuacion%TYPE; BEGIN sp_publicar_resena(4, 16, 4, 'Seis', 'es', v_media); END;
+*
+ERROR at line 1:
+ORA-20507: La cuenta 4 ya publicó cinco reseñas hoy
+ORA-06512: at "BD2_OBLIG.SP_PUBLICAR_RESENA", line 47
+ORA-06512: at line 1
+
+
+===== 2.6 sp_responder_resena =====
+[2.6-OK] Ines (3), nueva titular de 11, responde la resena de Bruno (2)
+Respuesta 6 registrada para la reseña (2, 11)
+
+PL/SQL procedure successfully completed.
+
+[2.6-E] Texto nulo -> espera ORA-20601
+DECLARE v_id respuesta.id%TYPE; BEGIN sp_responder_resena(3, 2, 11, NULL, v_id); END;
+*
+ERROR at line 1:
+ORA-20601: Debe indicar la propietaria, la reseña (autor y lugar) y el texto
+ORA-06512: at "BD2_OBLIG.SP_RESPONDER_RESENA", line 10
+ORA-06512: at line 1
+
+
+[2.6-E] Resena inexistente (Luis no reseno 11) -> espera ORA-20602
+DECLARE v_id respuesta.id%TYPE; BEGIN sp_responder_resena(3, 5, 11, 'Hola', v_id); END;
+*
+ERROR at line 1:
+ORA-20602: No existe una reseña de la cuenta 5 sobre el lugar 11
+ORA-06512: at "BD2_OBLIG.SP_RESPONDER_RESENA", line 15
+ORA-06512: at line 1
+
+
+[2.6-E] Cuenta inexistente -> espera ORA-20603
+DECLARE v_id respuesta.id%TYPE; BEGIN sp_responder_resena(999, 4, 11, 'Hola', v_id); END;
+*
+ERROR at line 1:
+ORA-20603: La cuenta 999 no existe
+ORA-06512: at "BD2_OBLIG.SP_RESPONDER_RESENA", line 20
+ORA-06512: at line 1
+
+
+[2.6-E] Cuenta suspendida (7) -> espera ORA-20604
+DECLARE v_id respuesta.id%TYPE; BEGIN sp_responder_resena(7, 5, 10, 'Hola', v_id); END;
+*
+ERROR at line 1:
+ORA-20604: La cuenta 7 está suspendida: no puede responder
+ORA-06512: at "BD2_OBLIG.SP_RESPONDER_RESENA", line 25
+ORA-06512: at line 1
+
+
+[2.6-E] Bruno (2) ya no administra 11 -> espera ORA-20605
+DECLARE v_id respuesta.id%TYPE; BEGIN sp_responder_resena(2, 4, 11, 'Hola', v_id); END;
+*
+ERROR at line 1:
+ORA-20605: La cuenta 2 no administra el lugar 11
+ORA-06512: at "BD2_OBLIG.SP_RESPONDER_RESENA", line 30
+ORA-06512: at line 1
+
+
+[2.6-E] La resena (2, 11) ya tiene respuesta -> espera ORA-20606
+DECLARE v_id respuesta.id%TYPE; BEGIN sp_responder_resena(3, 2, 11, 'Otra vez', v_id); END;
+*
+ERROR at line 1:
+ORA-20606: La reseña ya tiene una respuesta
+ORA-06512: at "BD2_OBLIG.SP_RESPONDER_RESENA", line 35
+ORA-06512: at line 1
+
+
+[2.6-E] Respuesta en el mismo instante de la publicacion -> espera ORA-20607
+(el bloque falla completo: tambien se deshace la resena de Rosa)
+Reseña de la cuenta 6 sobre el lugar 13 publicada
+Puntuación media del lugar 13: 3.93
+DECLARE
+*
+ERROR at line 1:
+ORA-20607: La respuesta debe ser posterior a la publicación de la reseña
+ORA-06512: at "BD2_OBLIG.SP_RESPONDER_RESENA", line 40
+ORA-06512: at line 6
+
+
+
+RESENAS_ROSA_EN_13
+------------------
+                 0
+
+1 row selected.
+
+===== 2.7 sp_dar_me_gusta =====
+[2.7-OK] Luis (5) da me gusta a la resena de Ana (guia) sobre 12: suma 1 punto (6 -> 7)
+Me gusta registrado. Puntos del guía 1: 7
+
+PL/SQL procedure successfully completed.
+
+[2.7-OK] Ana (1) da me gusta a la resena de Luis (no es guia): no suma puntos
+Me gusta registrado. La cuenta 5 no es guía local: no acumula puntos
+
+PL/SQL procedure successfully completed.
+
+[2.7-E] Parametro nulo -> espera ORA-20701
+BEGIN sp_dar_me_gusta(NULL, 1, 12); END;
+
+*
+ERROR at line 1:
+ORA-20701: Debe indicar la cuenta y la reseña (autor y lugar)
+ORA-06512: at "BD2_OBLIG.SP_DAR_ME_GUSTA", line 9
+ORA-06512: at line 1
+
+
+[2.7-E] Cuenta inexistente -> espera ORA-20702
+BEGIN sp_dar_me_gusta(999, 1, 12); END;
+
+*
+ERROR at line 1:
+ORA-20702: La cuenta 999 no existe
+ORA-06512: at "BD2_OBLIG.SP_DAR_ME_GUSTA", line 14
+ORA-06512: at line 1
+
+
+[2.7-E] Cuenta suspendida (7) -> espera ORA-20703
+BEGIN sp_dar_me_gusta(7, 1, 12); END;
+
+*
+ERROR at line 1:
+ORA-20703: La cuenta 7 está suspendida: no puede dar me gusta
+ORA-06512: at "BD2_OBLIG.SP_DAR_ME_GUSTA", line 19
+ORA-06512: at line 1
+
+
+[2.7-E] Resena inexistente -> espera ORA-20704
+BEGIN sp_dar_me_gusta(5, 1, 14); END;
+
+*
+ERROR at line 1:
+ORA-20704: No existe una reseña de la cuenta 1 sobre el lugar 14
+ORA-06512: at "BD2_OBLIG.SP_DAR_ME_GUSTA", line 24
+ORA-06512: at line 1
+
+
+[2.7-E] Me gusta a la propia resena -> espera ORA-20705
+BEGIN sp_dar_me_gusta(1, 1, 12); END;
+
+*
+ERROR at line 1:
+ORA-20705: Una cuenta no puede dar me gusta a su propia reseña
+ORA-06512: at "BD2_OBLIG.SP_DAR_ME_GUSTA", line 28
+ORA-06512: at line 1
+
+
+[2.7-E] Me gusta repetido -> espera ORA-20706
+BEGIN sp_dar_me_gusta(5, 1, 12); END;
+
+*
+ERROR at line 1:
+ORA-20706: La cuenta 5 ya dio me gusta a esa reseña
+ORA-06512: at "BD2_OBLIG.SP_DAR_ME_GUSTA", line 33
+ORA-06512: at line 1
+
+
+===== 2.8 sp_ranking_guias =====
+[2.8-OK] Montevideo, todas las categorias (el me gusta de hace 31 dias no cuenta)
+Ranking de guías - Montevideo - categoría: todas
+1. Ana | Nivel: 4 | Me gusta: 2
+2. Bruno | Nivel: 2 | Me gusta: 1
+
+PL/SQL procedure successfully completed.
+
+[2.8-OK] Montevideo, categoria 3 (Cafeteria)
+Ranking de guías - Montevideo - categoría: 3
+1. Bruno | Nivel: 2 | Me gusta: 1
+
+PL/SQL procedure successfully completed.
+
+[2.8-OK] Maldonado: 12 guias con 1 me gusta, se listan 10 (desempate por nombre)
+Ranking de guías - Maldonado - categoría: todas
+1. Bruno | Nivel: 2 | Me gusta: 1
+2. Guía 20 | Nivel: 1 | Me gusta: 1
+3. Guía 21 | Nivel: 1 | Me gusta: 1
+4. Guía 22 | Nivel: 1 | Me gusta: 1
+5. Guía 23 | Nivel: 1 | Me gusta: 1
+6. Guía 24 | Nivel: 1 | Me gusta: 1
+7. Guía 25 | Nivel: 1 | Me gusta: 1
+8. Guía 26 | Nivel: 1 | Me gusta: 1
+9. Guía 27 | Nivel: 1 | Me gusta: 1
+10. Guía 28 | Nivel: 1 | Me gusta: 1
+
+PL/SQL procedure successfully completed.
+
+[2.8-OK] Ciudad sin me gusta
+Ranking de guías - Salto - categoría: todas
+Sin resultados
+
+PL/SQL procedure successfully completed.
+
+[2.8-E] Ciudad nula -> espera ORA-20801
+BEGIN sp_ranking_guias(NULL); END;
+
+*
+ERROR at line 1:
+ORA-20801: Debe indicar la ciudad
+ORA-06512: at "BD2_OBLIG.SP_RANKING_GUIAS", line 8
+ORA-06512: at line 1
+
+
+[2.8-E] Categoria inexistente -> espera ORA-20802
+BEGIN sp_ranking_guias('Montevideo', 99); END;
+
+*
+ERROR at line 1:
+ORA-20802: La categoría 99 no existe
+ORA-06512: at "BD2_OBLIG.SP_RANKING_GUIAS", line 14
+ORA-06512: at line 1
+
+
+===== 2.4 sp_suspender_cuenta =====
+[2.4] Puntuaciones antes de suspender a Bruno (2)
+
+        ID NOMBRE                 PUNTUACION
+---------- ---------------------- ----------
+        11 Café Sur                     2.33
+        13 Parador Este                 3.85
+
+2 rows selected.
+
+[2.4-OK] Suspender a Bruno: se recalculan 11 y 13
+Cuenta 2 suspendida
+Lugar 11 - nueva puntuación: 3
+Lugar 13 - nueva puntuación: 4
+
+PL/SQL procedure successfully completed.
+
+
+        ID NOMBRE                 PUNTUACION
+---------- ---------------------- ----------
+        11 Café Sur                        3
+        13 Parador Este                    4
+
+2 rows selected.
+
+[2.4-OK] Las resenas de Bruno se conservan
+
+RESENAS_BRUNO
+-------------
+            2
+
+1 row selected.
+
+[2.4-OK] El ranking ya no incluye a Bruno (guia suspendido)
+Ranking de guías - Montevideo - categoría: todas
+1. Ana | Nivel: 4 | Me gusta: 2
+
+PL/SQL procedure successfully completed.
+
+Ranking de guías - Maldonado - categoría: todas
+1. Guía 20 | Nivel: 1 | Me gusta: 1
+2. Guía 21 | Nivel: 1 | Me gusta: 1
+3. Guía 22 | Nivel: 1 | Me gusta: 1
+4. Guía 23 | Nivel: 1 | Me gusta: 1
+5. Guía 24 | Nivel: 1 | Me gusta: 1
+6. Guía 25 | Nivel: 1 | Me gusta: 1
+7. Guía 26 | Nivel: 1 | Me gusta: 1
+8. Guía 27 | Nivel: 1 | Me gusta: 1
+9. Guía 28 | Nivel: 1 | Me gusta: 1
+10. Guía 29 | Nivel: 1 | Me gusta: 1
+
+PL/SQL procedure successfully completed.
+
+[2.2-E] Transferir desde una cuenta suspendida (Bruno, lugar 10) -> espera ORA-20206
+BEGIN sp_transferir_titularidad(10, 2, 3); END;
+
+*
+ERROR at line 1:
+ORA-20206: La cuenta que transfiere (2) está suspendida
+ORA-06512: at "BD2_OBLIG.SP_TRANSFERIR_TITULARIDAD", line 32
+ORA-06512: at line 1
+
+
+[2.4-E] Parametro nulo -> espera ORA-20401
+BEGIN sp_suspender_cuenta(NULL); END;
+
+*
+ERROR at line 1:
+ORA-20401: Debe indicar la cuenta a suspender
+ORA-06512: at "BD2_OBLIG.SP_SUSPENDER_CUENTA", line 7
+ORA-06512: at line 1
+
+
+[2.4-E] Cuenta inexistente -> espera ORA-20402
+BEGIN sp_suspender_cuenta(999); END;
+
+*
+ERROR at line 1:
+ORA-20402: La cuenta 999 no existe
+ORA-06512: at "BD2_OBLIG.SP_SUSPENDER_CUENTA", line 12
+ORA-06512: at line 1
+
+
+[2.4-E] Cuenta ya suspendida -> espera ORA-20403
+BEGIN sp_suspender_cuenta(2); END;
+
+*
+ERROR at line 1:
+ORA-20403: La cuenta 2 ya está suspendida
+ORA-06512: at "BD2_OBLIG.SP_SUSPENDER_CUENTA", line 17
+ORA-06512: at line 1
+
+
+
+[PTS] Puntos almacenados vs formula (resenas vigentes + fotos + me gusta recibidos)
+
+ CUENTA_ID NOMBRE                     PUNTOS    FORMULA
+---------- ---------------------- ---------- ----------
+         1 Ana                             7          7
+         2 Bruno                           5          5
+
+2 rows selected.
+
+
+GUIAS_CON_DIFERENCIA
+--------------------
+                   0
+
+1 row selected.
+
+
+Commit complete.
+
+
+================================================================
+DEMOSTRACION: por que un trigger de fila no sirve (tabla mutante)
+[DEMO] Trigger de fila que cuenta resenas del mismo autor -> espera ORA-04091
+================================================================
+
+Trigger created.
+
+UPDATE resena SET texto = texto WHERE autor = 5
+       *
+ERROR at line 1:
+ORA-04091: table BD2_OBLIG.RESENA is mutating, trigger/function may not see it
+ORA-06512: at "BD2_OBLIG.TRG_DEMO_MUTANTE", line 4
+ORA-04088: error during execution of trigger 'BD2_OBLIG.TRG_DEMO_MUTANTE'
+
+
+
+Trigger dropped.
+

@@ -1,0 +1,500 @@
+=== 01_estructura.sql ===
+DROP VIEW horario_publicado
+*
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP TABLE respuesta CASCADE CONSTRAINTS PURGE
+           *
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP TABLE gusto CASCADE CONSTRAINTS PURGE
+           *
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP TABLE resena CASCADE CONSTRAINTS PURGE
+           *
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP TABLE foto CASCADE CONSTRAINTS PURGE
+           *
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP TABLE horario CASCADE CONSTRAINTS PURGE
+           *
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP TABLE secundaria CASCADE CONSTRAINTS PURGE
+           *
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP TABLE web_lugar CASCADE CONSTRAINTS PURGE
+           *
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP TABLE telefono_lugar CASCADE CONSTRAINTS PURGE
+           *
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP TABLE administracion CASCADE CONSTRAINTS PURGE
+           *
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP TABLE lugar CASCADE CONSTRAINTS PURGE
+           *
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP TABLE categoria CASCADE CONSTRAINTS PURGE
+           *
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP TABLE propietaria CASCADE CONSTRAINTS PURGE
+           *
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP TABLE guia CASCADE CONSTRAINTS PURGE
+           *
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP TABLE telefono_cuenta CASCADE CONSTRAINTS PURGE
+           *
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP TABLE cuenta CASCADE CONSTRAINTS PURGE
+           *
+ERROR at line 1:
+ORA-00942: table or view does not exist
+
+
+DROP SEQUENCE seq_lugar
+              *
+ERROR at line 1:
+ORA-02289: sequence does not exist
+
+
+DROP SEQUENCE seq_respuesta
+              *
+ERROR at line 1:
+ORA-02289: sequence does not exist
+
+
+
+Recyclebin purged.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Sequence created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Sequence created.
+
+
+Table created.
+
+
+View created.
+
+=== 02_triggers.sql ===
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+=== 03_servicios.sql ===
+
+Procedure created.
+
+
+Procedure created.
+
+
+Procedure created.
+
+
+Procedure created.
+
+
+Procedure created.
+
+
+Procedure created.
+
+
+Procedure created.
+
+
+Procedure created.
+
+=== 04_datos_prueba.sql ===
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row updated.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+PL/SQL procedure successfully completed.
+
+
+7 rows updated.
+
+
+13 rows updated.
+
+
+Commit complete.
+
+=== Errores de compilacion (debe quedar vacio) ===
+
+no rows selected
+
+=== Resumen de objetos ===
+
+OBJECT_TYPE             STATUS    CANTIDAD
+----------------------- ------- ----------
+INDEX                   VALID           19
+PROCEDURE               VALID            8
+SEQUENCE                VALID            2
+TABLE                   VALID           15
+TRIGGER                 VALID           14
+VIEW                    VALID            1
+
+6 rows selected.
+
+=== Objetos creados ===
+
+OBJECT_TYPE             OBJECT_NAME                    STATUS
+----------------------- ------------------------------ -------
+PROCEDURE               SP_CREAR_LUGAR                 VALID
+PROCEDURE               SP_DAR_ME_GUSTA                VALID
+PROCEDURE               SP_PUBLICAR_RESENA             VALID
+PROCEDURE               SP_RANKING_GUIAS               VALID
+PROCEDURE               SP_RESPONDER_RESENA            VALID
+PROCEDURE               SP_SUBIR_FOTO                  VALID
+PROCEDURE               SP_SUSPENDER_CUENTA            VALID
+PROCEDURE               SP_TRANSFERIR_TITULARIDAD      VALID
+SEQUENCE                SEQ_LUGAR                      VALID
+SEQUENCE                SEQ_RESPUESTA                  VALID
+TABLE                   ADMINISTRACION                 VALID
+
+OBJECT_TYPE             OBJECT_NAME                    STATUS
+----------------------- ------------------------------ -------
+TABLE                   CATEGORIA                      VALID
+TABLE                   CUENTA                         VALID
+TABLE                   FOTO                           VALID
+TABLE                   GUIA                           VALID
+TABLE                   GUSTO                          VALID
+TABLE                   HORARIO                        VALID
+TABLE                   LUGAR                          VALID
+TABLE                   PROPIETARIA                    VALID
+TABLE                   RESENA                         VALID
+TABLE                   RESPUESTA                      VALID
+TABLE                   SECUNDARIA                     VALID
+
+OBJECT_TYPE             OBJECT_NAME                    STATUS
+----------------------- ------------------------------ -------
+TABLE                   TELEFONO_CUENTA                VALID
+TABLE                   TELEFONO_LUGAR                 VALID
+TABLE                   WEB_LUGAR                      VALID
+TRIGGER                 TRG_ADMINISTRACION_REGLAS      VALID
+TRIGGER                 TRG_CUENTA_FECHA               VALID
+TRIGGER                 TRG_FOTO_REGLAS                VALID
+TRIGGER                 TRG_GUIA_FECHA                 VALID
+TRIGGER                 TRG_GUSTO_REGLAS               VALID
+TRIGGER                 TRG_HORARIO_OPERATIVO          VALID
+TRIGGER                 TRG_HORARIO_SOLAPAMIENTO       VALID
+TRIGGER                 TRG_LUGAR_CICLO                VALID
+
+OBJECT_TYPE             OBJECT_NAME                    STATUS
+----------------------- ------------------------------ -------
+TRIGGER                 TRG_LUGAR_PRINCIPAL            VALID
+TRIGGER                 TRG_PROPIETARIA_FECHA          VALID
+TRIGGER                 TRG_RESENA_LIMITE_DIARIO       VALID
+TRIGGER                 TRG_RESENA_REGLAS              VALID
+TRIGGER                 TRG_RESPUESTA_REGLAS           VALID
+TRIGGER                 TRG_SECUNDARIA_PRINCIPAL       VALID
+VIEW                    HORARIO_PUBLICADO              VALID
+
+40 rows selected.
+

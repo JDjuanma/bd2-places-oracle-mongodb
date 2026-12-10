@@ -1,0 +1,254 @@
+[P3] Carga de volumen: 20000 cuentas, 5000 lugares en 1000 ciudades, ~40000 resenas
+
+PL/SQL procedure successfully completed.
+
+
+40000 rows created.
+
+
+2857 rows updated.
+
+
+5000 rows updated.
+
+
+Commit complete.
+
+
+PL/SQL procedure successfully completed.
+
+
+PL/SQL procedure successfully completed.
+
+
+PL/SQL procedure successfully completed.
+
+
+PL/SQL procedure successfully completed.
+
+
+   CUENTAS    LUGARES CATEGORIAS    RESENAS LUGARES_MVD
+---------- ---------- ---------- ---------- -----------
+     20019       5009          5      40023          13
+
+1 row selected.
+
+[P3] Estadisticas de las tablas (filas, bloques de 8 KB, largo medio de fila)
+
+TABLE_NAME         NUM_ROWS     BLOCKS AVG_ROW_LEN
+---------------- ---------- ---------- -----------
+CATEGORIA                 5          5          32
+CUENTA                20019        244          69
+LUGAR                  5009         58          75
+RESENA                40023        370          40
+
+4 rows selected.
+
+
+COLUMN_NAME      NUM_DISTINCT
+---------------- ------------
+CIUDAD                   1001
+
+1 row selected.
+
+[P3] Indices existentes (Oracle crea un indice por cada PK y UNIQUE, no por las FK)
+
+TABLE_NAME       INDEX_NAME                   COLUMN_NAME      COLUMN_POSITION
+---------------- ---------------------------- ---------------- ---------------
+CATEGORIA        PK_CATEGORIA                 ID                             1
+CATEGORIA        UQ_CATEGORIA_NOMBRE          NOMBRE                         1
+CUENTA           PK_CUENTA                    ID                             1
+CUENTA           UQ_CUENTA_CORREO             CORREO                         1
+LUGAR            PK_LUGAR                     ID                             1
+RESENA           PK_RESENA                    AUTOR                          1
+RESENA           PK_RESENA                    LUGAR_ID                       2
+
+7 rows selected.
+
+[P3] Consulta (primeras filas del resultado)
+
+LUGAR                CATEGORIA          PUNTUACION AUTOR             PUNTAJE
+-------------------- ------------------ ---------- -------------- ----------
+Café Sur             Cafetería                   3 Ana                     2
+Café Sur             Cafetería                   3 Luz                     4
+Galería Centro       Centro comercial          4.5 Luis                    4
+Galería Centro       Centro comercial          4.5 Luz                     5
+Kiosco Galería       Bar                         4 Luz                     4
+Lugar 1000           Restaurante                 1 Cuenta 1000             1
+Lugar 1000           Restaurante                 1 Cuenta 11000            1
+Lugar 1000           Restaurante                 1 Cuenta 13500            1
+Lugar 1000           Restaurante                 1 Cuenta 16000            1
+Lugar 1000           Restaurante                 1 Cuenta 18500            1
+Lugar 1000           Restaurante                 1 Cuenta 6000             1
+Lugar 1000           Restaurante                 1 Cuenta 8500             1
+
+12 rows selected.
+
+
+FILAS_RESULTADO
+---------------
+             43
+
+1 row selected.
+
+[P3] Plan ANTES de la mejora
+
+Explained.
+
+
+PLAN_TABLE_OUTPUT
+------------------------------------------------------------------------------------------------------------------------------------------------------
+Plan hash value: 3190841546
+
+-----------------------------------------------------------------------------------------------------
+| Id  | Operation                     | Name                | Rows  | Bytes | Cost (%CPU)| Time     |
+-----------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT              |                     |    34 |  2890 |   163   (2)| 00:00:01 |
+|   1 |  SORT ORDER BY                |                     |    34 |  2890 |   163   (2)| 00:00:01 |
+|   2 |   NESTED LOOPS                |                     |    34 |  2890 |   162   (1)| 00:00:01 |
+|   3 |    NESTED LOOPS               |                     |    40 |  2890 |   162   (1)| 00:00:01 |
+|*  4 |     HASH JOIN                 |                     |    40 |  2360 |   122   (1)| 00:00:01 |
+|*  5 |      HASH JOIN                |                     |     5 |   235 |    19   (0)| 00:00:01 |
+|   6 |       VIEW                    | index$_join$_002    |     5 |    70 |     2   (0)| 00:00:01 |
+|*  7 |        HASH JOIN              |                     |       |       |            |          |
+|   8 |         INDEX FAST FULL SCAN  | PK_CATEGORIA        |     5 |    70 |     1   (0)| 00:00:01 |
+|   9 |         INDEX FAST FULL SCAN  | UQ_CATEGORIA_NOMBRE |     5 |    70 |     1   (0)| 00:00:01 |
+|* 10 |       TABLE ACCESS FULL       | LUGAR               |     5 |   165 |    17   (0)| 00:00:01 |
+|  11 |      TABLE ACCESS FULL        | RESENA              | 40023 |   469K|   103   (1)| 00:00:01 |
+|* 12 |     INDEX UNIQUE SCAN         | PK_CUENTA           |     1 |       |     0   (0)| 00:00:01 |
+|* 13 |    TABLE ACCESS BY INDEX ROWID| CUENTA              |     1 |    26 |     1   (0)| 00:00:01 |
+-----------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   4 - access("R"."LUGAR_ID"="L"."ID")
+   5 - access("K"."ID"="L"."CATEGORIA_ID")
+   7 - access(ROWID=ROWID)
+  10 - filter("L"."CIUDAD"='Montevideo')
+  12 - access("C"."ID"="R"."AUTOR")
+  13 - filter("C"."ESTADO"='Activa')
+
+30 rows selected.
+
+[P3] Mejora 1: indice B+ secundario sobre la FK resena(lugar_id)
+(la PK de resena es (autor, lugar_id): no sirve para buscar solo por lugar)
+
+Index created.
+
+[P3] Plan con idx_resena_lugar
+
+Explained.
+
+
+PLAN_TABLE_OUTPUT
+------------------------------------------------------------------------------------------------------------------------------------------------------
+Plan hash value: 3673029711
+
+---------------------------------------------------------------------------------------------------------------
+| Id  | Operation                               | Name                | Rows  | Bytes | Cost (%CPU)| Time     |
+---------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                        |                     |    34 |  2890 |   105   (1)| 00:00:01 |
+|   1 |  SORT ORDER BY                          |                     |    34 |  2890 |   105   (1)| 00:00:01 |
+|   2 |   NESTED LOOPS                          |                     |    34 |  2890 |   104   (0)| 00:00:01 |
+|   3 |    NESTED LOOPS                         |                     |    40 |  2890 |   104   (0)| 00:00:01 |
+|   4 |     NESTED LOOPS                        |                     |    40 |  2360 |    64   (0)| 00:00:01 |
+|*  5 |      HASH JOIN                          |                     |     5 |   235 |    19   (0)| 00:00:01 |
+|   6 |       VIEW                              | index$_join$_002    |     5 |    70 |     2   (0)| 00:00:01 |
+|*  7 |        HASH JOIN                        |                     |       |       |            |          |
+|   8 |         INDEX FAST FULL SCAN            | PK_CATEGORIA        |     5 |    70 |     1   (0)| 00:00:01 |
+|   9 |         INDEX FAST FULL SCAN            | UQ_CATEGORIA_NOMBRE |     5 |    70 |     1   (0)| 00:00:01 |
+|* 10 |       TABLE ACCESS FULL                 | LUGAR               |     5 |   165 |    17   (0)| 00:00:01 |
+|  11 |      TABLE ACCESS BY INDEX ROWID BATCHED| RESENA              |     8 |    96 |     9   (0)| 00:00:01 |
+|* 12 |       INDEX RANGE SCAN                  | IDX_RESENA_LUGAR    |     8 |       |     1   (0)| 00:00:01 |
+|* 13 |     INDEX UNIQUE SCAN                   | PK_CUENTA           |     1 |       |     0   (0)| 00:00:01 |
+|* 14 |    TABLE ACCESS BY INDEX ROWID          | CUENTA              |     1 |    26 |     1   (0)| 00:00:01 |
+---------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   5 - access("K"."ID"="L"."CATEGORIA_ID")
+   7 - access(ROWID=ROWID)
+  10 - filter("L"."CIUDAD"='Montevideo')
+  12 - access("R"."LUGAR_ID"="L"."ID")
+  13 - access("C"."ID"="R"."AUTOR")
+  14 - filter("C"."ESTADO"='Activa')
+
+Note
+-----
+   - this is an adaptive plan
+
+35 rows selected.
+
+[P3] Mejora 2: indice B+ secundario sobre el atributo de seleccion lugar(ciudad)
+
+Index created.
+
+[P3] Plan con idx_resena_lugar e idx_lugar_ciudad
+
+Explained.
+
+
+PLAN_TABLE_OUTPUT
+------------------------------------------------------------------------------------------------------------------------------------------------------
+Plan hash value: 3836106094
+
+----------------------------------------------------------------------------------------------------------------
+| Id  | Operation                                | Name                | Rows  | Bytes | Cost (%CPU)| Time     |
+----------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                         |                     |    34 |  2890 |    94   (2)| 00:00:01 |
+|   1 |  SORT ORDER BY                           |                     |    34 |  2890 |    94   (2)| 00:00:01 |
+|   2 |   NESTED LOOPS                           |                     |    34 |  2890 |    93   (0)| 00:00:01 |
+|   3 |    NESTED LOOPS                          |                     |    40 |  2890 |    93   (0)| 00:00:01 |
+|   4 |     NESTED LOOPS                         |                     |    40 |  2360 |    53   (0)| 00:00:01 |
+|*  5 |      HASH JOIN                           |                     |     5 |   235 |     8   (0)| 00:00:01 |
+|   6 |       VIEW                               | index$_join$_002    |     5 |    70 |     2   (0)| 00:00:01 |
+|*  7 |        HASH JOIN                         |                     |       |       |            |          |
+|   8 |         INDEX FAST FULL SCAN             | PK_CATEGORIA        |     5 |    70 |     1   (0)| 00:00:01 |
+|   9 |         INDEX FAST FULL SCAN             | UQ_CATEGORIA_NOMBRE |     5 |    70 |     1   (0)| 00:00:01 |
+|  10 |       TABLE ACCESS BY INDEX ROWID BATCHED| LUGAR               |     5 |   165 |     6   (0)| 00:00:01 |
+|* 11 |        INDEX RANGE SCAN                  | IDX_LUGAR_CIUDAD    |     5 |       |     1   (0)| 00:00:01 |
+|  12 |      TABLE ACCESS BY INDEX ROWID BATCHED | RESENA              |     8 |    96 |     9   (0)| 00:00:01 |
+|* 13 |       INDEX RANGE SCAN                   | IDX_RESENA_LUGAR    |     8 |       |     1   (0)| 00:00:01 |
+|* 14 |     INDEX UNIQUE SCAN                    | PK_CUENTA           |     1 |       |     0   (0)| 00:00:01 |
+|* 15 |    TABLE ACCESS BY INDEX ROWID           | CUENTA              |     1 |    26 |     1   (0)| 00:00:01 |
+----------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   5 - access("K"."ID"="L"."CATEGORIA_ID")
+   7 - access(ROWID=ROWID)
+  11 - access("L"."CIUDAD"='Montevideo')
+  13 - access("R"."LUGAR_ID"="L"."ID")
+  14 - access("C"."ID"="R"."AUTOR")
+  15 - filter("C"."ESTADO"='Activa')
+
+Note
+-----
+   - this is an adaptive plan
+
+36 rows selected.
+
+[P3] Estadisticas de los indices (BLEVEL = niveles del arbol B+ sin contar las hojas)
+
+INDEX_NAME                 BLEVEL LEAF_BLOCKS DISTINCT_KEYS CLUSTERING_FACTOR
+---------------------- ---------- ----------- ------------- -----------------
+IDX_LUGAR_CIUDAD                1          16          1001              5001
+IDX_RESENA_LUGAR                1          84          5005             40001
+PK_CATEGORIA                    0           1             5                 1
+PK_CUENTA                       1          37         20019               199
+PK_LUGAR                        1           9          5009                54
+PK_RESENA                       1         153         40023               299
+UQ_CATEGORIA_NOMBRE             0           1             5                 1
+UQ_CUENTA_CORREO                1         157         20019              2379
+
+8 rows selected.
+
+
+58 rows deleted.
+
+
+Commit complete.
+

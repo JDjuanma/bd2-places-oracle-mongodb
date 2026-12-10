@@ -1,0 +1,47 @@
+Colecciones creadas: mediciones, vehiculos
+Vehículos: 5 | Mediciones: 6
+--- 5.1 Última posición de los vehículos de la línea 42 ---
+{"_id":"BUS-001","tipo":"Autobús","ultima":{"fecha":"2026-11-19T10:05:00.000Z","posicion":{"coordinates":[-56.164,-34.905]}}}
+{"_id":"BUS-002","tipo":"Autobús","ultima":{"fecha":"2026-11-19T10:05:00.000Z","posicion":{"coordinates":[-56.1,-34.85]}}}
+(2 documentos)
+--- 5.2 Vehículos a menos de 1 km de Galería Centro (-34.905, -56.164) ---
+{"_id":"BUS-001","tipo":"Autobús","ultima":{"posicion":{"coordinates":[-56.164,-34.905]}},"metros":0}
+{"_id":"MET-001","tipo":"Metro","ultima":{"posicion":{"coordinates":[-56.172,-34.9065]}},"metros":749.1809078846951}
+(2 documentos)
+--- 5.3 Recorrido de BUS-001 entre 10:00 y 10:10 (UTC) ---
+{"fecha":"2026-11-19T10:00:00.000Z","latitud":-34.91,"longitud":-56.17,"velocidad":15}
+{"fecha":"2026-11-19T10:02:00.000Z","latitud":-34.908,"longitud":-56.167,"velocidad":21}
+{"fecha":"2026-11-19T10:05:00.000Z","latitud":-34.905,"longitud":-56.164,"velocidad":19}
+(3 documentos)
+--- 5.4 Historial de asignaciones de la línea 42 ---
+{"tipo":"Metro","operador":"Riel Urbano","modelo":"M4","coches":4,"vehiculo":"MET-001","inicio":"2026-11-19T07:00:00.000Z","fin":"2026-11-19T08:00:00.000Z"}
+{"tipo":"Autobús","operador":"CUTCSA","modelo":"Mercedes O500","capacidadPasajeros":70,"pisoBajo":false,"vehiculo":"BUS-002","inicio":"2026-11-19T08:00:00.000Z","fin":null}
+{"tipo":"Autobús","operador":"CUTCSA","modelo":"Yutong E12","capacidadPasajeros":80,"pisoBajo":true,"vehiculo":"BUS-001","inicio":"2026-11-19T09:00:00.000Z","fin":null}
+(3 documentos)
+--- Validador de vehiculos ---
+OK  tipo fuera del enum  ->  rechazado por el validador (código 121)
+OK  falta el operador (required)  ->  rechazado por el validador (código 121)
+OK  código que no cumple el patrón  ->  rechazado por el validador (código 121)
+OK  capacidad de pasajeros que no es entero  ->  rechazado por el validador (código 121)
+OK  asignación sin inicio  ->  rechazado por el validador (código 121)
+OK  última posición que no es un Point  ->  rechazado por el validador (código 121)
+--- Validador de mediciones ---
+OK  latitud 95 (maximum)  ->  rechazado por el validador (código 121)
+OK  velocidad negativa (minimum)  ->  rechazado por el validador (código 121)
+OK  velocidad 30 escrita como entero (debe ser double)  ->  rechazado por el validador (código 121)
+OK  falta el destino (required)  ->  rechazado por el validador (código 121)
+--- Reglas de la aplicacion ---
+OK  ferry sin capacidad de vehículos  ->  Un ferry debe informar capacidadVehiculos
+OK  asignación superpuesta (BUS-001 ya está en la 42 desde las 09:00)  ->  El vehículo BUS-001 ya presta servicio en la línea 42 en ese período
+OK  asignación con fin anterior al inicio  ->  El fin de la asignación debe ser posterior al inicio
+OK  medición de un vehículo inexistente (integridad referencial)  ->  El vehículo BUS-999 no existe
+OK  se acepta una medición con un dato nuevo (datos.nivelBateria) sin cambiar el esquema
+OK  una medición atrasada no reemplaza la última posición de BUS-001
+OK  se cierra una asignación y se abre otra sin solapamiento
+--- Resultados de las consultas (datos de 02_datos.js) ---
+OK  5.1 devuelve BUS-001 y BUS-002 (MET-001 ya no está en la 42)
+OK  5.1 la posición de BUS-001 es la de las 10:05 aunque llegó primero
+OK  5.2 dentro de 1 km de Galería Centro: BUS-001 (0 m) y MET-001 (< 1000 m)
+OK  5.3 devuelve las 3 mediciones de BUS-001 en orden cronológico
+OK  5.4 historial de la 42 ordenado: MET-001, BUS-002, BUS-001
+TODAS LAS PRUEBAS OK (22 casos)
