@@ -4,6 +4,130 @@ Obligatorio de **Bases de Datos II** (Universidad ORT Uruguay, 2026).
 
 Modelo de datos inspirado en un servicio de mapas: lugares, cuentas, reseñas, fotos, horarios y titularidad de comercios en **Oracle (PL/SQL)**, y seguimiento de vehículos de transporte público con consultas geoespaciales en **MongoDB**.
 
+## Modelo relacional
+
+```mermaid
+erDiagram
+    CUENTA ||--o{ TELEFONO_CUENTA : ""
+    CUENTA ||--o| GUIA : ""
+    CUENTA ||--o| PROPIETARIA : ""
+    CUENTA ||--o{ FOTO : ""
+    CUENTA ||--o{ RESENA : ""
+    CUENTA ||--o{ GUSTO : ""
+    PROPIETARIA ||--o{ ADMINISTRACION : ""
+    PROPIETARIA ||--o{ RESPUESTA : ""
+    CATEGORIA ||--o{ LUGAR : ""
+    CATEGORIA ||--o{ SECUNDARIA : ""
+    LUGAR |o--o{ LUGAR : "contiene"
+    LUGAR ||--o| ADMINISTRACION : ""
+    LUGAR ||--o{ TELEFONO_LUGAR : ""
+    LUGAR ||--o{ WEB_LUGAR : ""
+    LUGAR ||--o{ SECUNDARIA : ""
+    LUGAR ||--o{ HORARIO : ""
+    LUGAR ||--o{ FOTO : ""
+    LUGAR ||--o{ RESENA : ""
+    RESENA ||--o{ GUSTO : ""
+    RESENA ||--o{ RESPUESTA : ""
+    ADMINISTRACION {
+        NUMBER lugar_id PK,FK
+        NUMBER propietaria_id FK
+        DATE desde
+    }
+    CATEGORIA {
+        NUMBER id PK
+        VARCHAR2 nombre
+        VARCHAR2 descripcion
+    }
+    CUENTA {
+        NUMBER id PK
+        VARCHAR2 correo
+        VARCHAR2 nombre
+        VARCHAR2 pais
+        VARCHAR2 idioma
+        DATE alta
+        VARCHAR2 estado
+    }
+    FOTO {
+        NUMBER lugar_id PK,FK
+        NUMBER numero PK
+        NUMBER autor FK
+        DATE toma
+        DATE subida
+        VARCHAR2 descripcion
+    }
+    GUIA {
+        NUMBER cuenta_id PK,FK
+        DATE ingreso
+        NUMBER nivel
+        NUMBER puntos
+    }
+    GUSTO {
+        NUMBER cuenta_id PK,FK
+        NUMBER autor PK,FK
+        NUMBER lugar_id PK,FK
+        DATE fecha
+    }
+    HORARIO {
+        NUMBER lugar_id PK,FK
+        NUMBER dia PK
+        NUMBER apertura PK
+        NUMBER cierre
+    }
+    LUGAR {
+        NUMBER id PK
+        VARCHAR2 nombre
+        VARCHAR2 calle
+        VARCHAR2 numero
+        VARCHAR2 ciudad
+        VARCHAR2 pais
+        NUMBER latitud
+        NUMBER longitud
+        VARCHAR2 estado
+        NUMBER puntuacion
+        NUMBER categoria_id FK
+        NUMBER contenedor_id FK
+    }
+    PROPIETARIA {
+        NUMBER cuenta_id PK,FK
+        VARCHAR2 razon_social
+        NUMBER rut
+        DATE verificada
+        VARCHAR2 metodo
+    }
+    RESENA {
+        NUMBER autor PK,FK
+        NUMBER lugar_id PK,FK
+        NUMBER puntaje
+        VARCHAR2 texto
+        DATE publicada
+        VARCHAR2 idioma
+    }
+    RESPUESTA {
+        NUMBER id PK
+        NUMBER autor FK
+        NUMBER lugar_id FK
+        NUMBER propietaria_id FK
+        VARCHAR2 texto
+        DATE fecha
+    }
+    SECUNDARIA {
+        NUMBER lugar_id PK,FK
+        NUMBER categoria_id PK,FK
+    }
+    TELEFONO_CUENTA {
+        NUMBER cuenta_id PK,FK
+        VARCHAR2 telefono PK
+    }
+    TELEFONO_LUGAR {
+        NUMBER lugar_id PK,FK
+        VARCHAR2 telefono PK
+    }
+    WEB_LUGAR {
+        NUMBER lugar_id PK,FK
+        VARCHAR2 sitio PK
+    }
+```
+
 ## Qué incluye
 
 ### Oracle (`SQL/`)
@@ -37,7 +161,7 @@ Base `mapas_transporte` con las colecciones `vehiculos` y `mediciones`:
 - 22 pruebas automatizadas
 
 ### Otros
-- `docs/esquema_relacional.drawio`: diagrama del modelo relacional (se abre con [diagrams.net](https://app.diagrams.net))
+- `docs/esquema_relacional.drawio`: diagrama del modelo relacional (se abre con [diagrams.net](https://app.diagrams.net)); `docs/er.mmd` es la versión Mermaid de arriba
 - `evidencia/`: salidas reales de la instalación, las pruebas y los planes de ejecución
 
 ## Cómo ejecutar
